@@ -37,6 +37,8 @@ bash scripts/build.sh
 
 `all` 用于验证四种模块组合，不是日常默认产物。包位于 `packages/<方案>/<包类型>/`；被新版本替换的旧版本文件移入 `packages/archive/`。同版本重建使用相同文件名。
 
+最终文件名保留包标识、版本和架构，并追加环境后缀，例如 `com.gainey.betterios_1.0.0_iphoneos-arm64_rootless.deb` 和 `com.gainey.betterios_1.0.0_iphoneos-arm64e_roothide.deb`。原始 Theos 包通过校验后才改名。
+
 当前包版本在 `control` 中为 `1.0.0`；设置 bundle 的短版本为 `1.0.0`，构建号为 `5`，定义在 `Prefs/Resources/Info.plist`。图标源文件为 `assets/icon.png`，设置 bundle 使用 `Prefs/Resources/` 中的运行资源。
 
 许可证为根目录的 [LICENSE](../LICENSE)，采用 MITNC-1.1。打包时复制到安装前缀下的 `usr/share/doc/com.gainey.betterios/copyright`，产物检查核对其与源文件完全一致。
@@ -72,7 +74,7 @@ bash scripts/analyze.sh
 
 本地保有完整的 `Tests/` 和模块测试目录时，另外执行 `bash Tests/run.sh`。该回归覆盖安装脚本、规则、请求合并与并发、IPC、文本预览及真实匿名 XPC、Hook 签名门控、模块组合、设置开关与注销服务。宿主机使用隔离替身替代设备专用操作，不会执行真实注销；匿名 XPC 回归不能代替 iPhone 的系统提供者验证。
 
-CI 定义在 `.github/workflows/build.yml`，在 push、PR 和手动触发时运行。它使用 macOS 15、Xcode 16.4，分别构建两种方案的 full 包并上传 artifact。推送与项目版本匹配的 tag 时，同一次运行还会发布 Release 并同步 GitHub Pages Sileo 源，详见[自动发布说明](releasing.md)。工作流配置存在不代表远端执行已通过。
+CI 定义在 `.github/workflows/build.yml`，在 push、PR 和手动触发时运行。它使用 macOS 15、Xcode 16.4，分别构建两种方案的 full 包并上传 artifact。推送与项目版本匹配的 tag 时，同一次运行还会发布 Release，并调用账号仓库共享工作流同步 Sileo 源，详见[自动发布说明](releasing.md)。工作流配置存在不代表远端执行已通过。
 
 ## 开发约定
 

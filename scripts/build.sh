@@ -44,13 +44,15 @@ for scheme in "${BI_SCHEMES[@]}"; do
         else
             python3 scripts/verify_package.py "$scheme" --modules "$modules"
         fi
+        BI_PACKAGE_NAME="${BI_PACKAGE##*/}"
+        BI_FINAL_NAME="${BI_PACKAGE_NAME%.deb}_${scheme}.deb"
         mkdir -p "packages/$scheme/$variant"
-        # 保留旧版本产物，但完整包目录只展示本次验证通过的版本。
+        # 校验后追加环境后缀；归档旧版本及旧命名，当前目录只展示本次产物。
         for previous in "packages/$scheme/$variant/"*.deb; do
-            [[ -f "$previous" && "${previous##*/}" != "${BI_PACKAGE##*/}" ]] || continue
+            [[ -f "$previous" && "${previous##*/}" != "$BI_FINAL_NAME" ]] || continue
             mkdir -p "packages/archive/$scheme/$variant"
             mv "$previous" "packages/archive/$scheme/$variant/"
         done
-        mv "$BI_PACKAGE" "packages/$scheme/$variant/"
+        mv "$BI_PACKAGE" "packages/$scheme/$variant/$BI_FINAL_NAME"
     done
 done

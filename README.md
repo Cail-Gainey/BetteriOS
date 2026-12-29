@@ -24,7 +24,7 @@ BetteriOS 为越狱 iOS 提供剪贴板访问与应用跳转控制。在系统�
 
 ## 安装与使用
 
-1. 选择与越狱环境匹配的 **full** 安装包：rootless 使用 `iphoneos-arm64.deb`，RootHide 使用 `iphoneos-arm64e.deb`。
+1. 选择与越狱环境匹配的 **full** 安装包：rootless 文件以 `_iphoneos-arm64_rootless.deb` 结尾，RootHide 以 `_iphoneos-arm64e_roothide.deb` 结尾。
 2. 使用设备上的包管理器安装，然后注销。两个模块包含在同一个 deb 中。
 3. 打开「设置 → BetteriOS」，等待能力检测完成，按需启用功能。
 4. 进入对应模块的「规则与记录」，配置默认规则和应用规则。规则修改实时重载；模块启停后通过首页「注销」按钮应用更改。
@@ -33,10 +33,10 @@ BetteriOS 为越狱 iOS 提供剪贴板访问与应用跳转控制。在系统�
 
 | 环境 | 地址 |
 | --- | --- |
-| rootless | <https://cail-gainey.github.io/BetteriOS/rootless/> |
-| RootHide | <https://cail-gainey.github.io/BetteriOS/roothide/> |
+| rootless | <https://cail-gainey.github.io/rootless/> |
+| RootHide | <https://cail-gainey.github.io/roothide/> |
 
-软件源首页提供 Sileo 添加按钮。以上地址在首次成功的 tag 发布后生效；发布流程见[自动发布说明](docs/releasing.md)。
+账号统一源首页 <https://cail-gainey.github.io/> 提供 Sileo 添加按钮，其他项目也使用这两条源地址。首次成功部署后开始提供内容；发布流程见[自动发布说明](docs/releasing.md)。
 
 弹窗提供「允许一次」「拦截」「始终允许」「始终拦截」。剪贴板的持久选择作用于当前 App 的读或写规则；跳转的持久选择作用于当前来源与目标的配对规则。默认询问超时为 15 秒，超时按拦截处理。
 

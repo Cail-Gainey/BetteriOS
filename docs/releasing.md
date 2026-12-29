@@ -1,74 +1,62 @@
-# 自动发布与 Sileo 软件源
+# 自动发布与账号统一源
 
-项目使用 GitHub Actions 在版本 tag 推送后构建、发布 Release，并部署 GitHub Pages 软件源。仓库为公开仓库，Pages 发布方式为 GitHub Actions。
+BetteriOS 在版本 tag 推送后构建 full 包并发布 GitHub Release，随后调用账号仓库 [Cail-Gainey/Cail-Gainey.github.io](https://github.com/Cail-Gainey/Cail-Gainey.github.io) 的统一同步工作流。所有项目共用源地址和包池。
 
-## 触发与版本约束
+## 触发与版本
 
-普通分支 push、PR 和手动触发执行版本检查、生产结构检查、双方案 full 构建和静态分析。只有 **push tag** 会执行对外发布。
+普通分支 push、PR 和手动触发执行版本检查、生产结构检查、双方案 full 构建和静态分析。只有 push tag 会对外发布。tag 必须等于 `control` 的版本或加上 `v` 前缀，设置 bundle 的短版本也必须一致；当前允许 `1.0.0` 或 `v1.0.0`。
 
-tag 必须等于 `control` 的版本，或在其前面增加 `v`；设置 bundle 的短版本也必须一致。当前版本允许 `1.0.0` 或 `v1.0.0`。不一致时在构建前失败，不会创建 Release 或更新软件源。
-
-提交并推送准备发布的代码后，可使用以下命令触发：
+确认发布提交已推送后，再基于该提交创建 tag。重跑旧 tag 仍使用旧提交中的工作流，不会自动使用最新配置。
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag 1.0.0
+git push origin 1.0.0
 ```
-
-工作流不主动创建 tag，`gh release create --verify-tag` 会再次核对远程 tag 存在。
 
 ## 发布流程
 
-1. 构建 rootless 与 RootHide 两份 full deb，核对版本、安装路径、模块清单、图标、许可证、ABI 和签名。
-2. 汇总同一次运行的两个产物，生成 Sileo 源及按资产文件名记录的 `SHA256SUMS`。
-3. 上传安装包和摘要到 Release 草稿。
-4. 新版本部署 Pages 成功后，公开 Release。
+1. 构建并校验两种 full deb，验证版本、路径、模块、图标、许可证、ABI 和签名。
+2. 为最终文件追加环境后缀，生成按资产文件名记录的 `SHA256SUMS`。
+3. 创建或补全 Release 草稿，再公开 Release。已公开的同一 tag 不覆盖资产。
+4. 共享工作流下载该正式 Release 的原始安装包，原子追加到账号包池。
+5. 账号仓库扫描所有项目和历史包，部署完整 Pages 站点。
+6. 项目流水线核对公开索引、Release 校验和及本次包的下载 SHA256，验证成功才完成。
 
-发布 job 串行执行。已公开版本及已有发布草稿均纳入版本顺序，防止 Pages 成功而公开 Release 失败后被旧 tag 回退。较旧版本可以发布历史 Release，但不会覆盖较新版本的源或成为最新 Release。已公开的同一 tag 重跑会保留现有资产；只允许覆盖尚未公开的草稿资产。
+最终文件名为：
 
-如果部署失败，Release 保持草稿，修复问题后可重新运行该工作流。Release 与 Pages 为两个服务，部署结果以工作流日志和公开地址为准。
+- `com.gainey.betterios_1.0.0_iphoneos-arm64_rootless.deb`
+- `com.gainey.betterios_1.0.0_iphoneos-arm64e_roothide.deb`
 
-## Sileo 源地址
+若源同步失败，已公开 Release 保留，重跑仍可继续同步，不能因 Release 已存在而跳过源。相同版本不同内容被拒绝；旧版本可以保留在历史目录，但索引始终按 Debian 版本规则选择最新版本。并发更新只使用 fast-forward 推送，冲突后重放本项目的追加，不覆盖其他项目。
 
-| 越狱环境 | 软件源 |
+## 统一源地址
+
+| 环境 | 地址 |
 | --- | --- |
-| rootless | <https://cail-gainey.github.io/BetteriOS/rootless/> |
-| RootHide | <https://cail-gainey.github.io/BetteriOS/roothide/> |
+| rootless | <https://cail-gainey.github.io/rootless/> |
+| RootHide | <https://cail-gainey.github.io/roothide/> |
 
-首页 <https://cail-gainey.github.io/BetteriOS/> 提供环境选择、Sileo 添加链接、安装包下载和许可证。地址在首次成功的 tag 部署后开始提供内容。
+首页 <https://cail-gainey.github.io/> 提供环境选择、Sileo 添加按钮和项目列表。这两条地址供所有账号项目共用，不含项目名称；首次成功部署后开始提供内容。
 
-两套源分别使用 `iphoneos-arm64` 和 `iphoneos-arm64e`，采用 flat APT 布局：
+账号仓库保留 `pool/<项目>/<环境>/<版本>/*.deb`。生成的两套 flat 源包含 `Release`、`Packages`、gzip/bzip2 索引、历史 deb 和独立详情。每个包有大小及 SHA256，Release 为全部索引提供大小与 MD5／SHA1／SHA256／SHA512。当前使用 HTTPS 和索引校验，不配置 GPG 签名。
 
-```text
-site/
-├── index.html、style.css、icon.png、LICENSE
-├── rootless/
-│   ├── Release、Packages、Packages.gz、Packages.bz2
-│   ├── index.html、CydiaIcon.png
-│   └── debs/*.deb
-└── roothide/
-    └── 与 rootless 相同的布局
-```
+## 权限与接入
 
-源直接托管 deb，下载不依赖 GitHub API 认证。包索引包含大小及 MD5／SHA1／SHA256，Release 为所有索引提供大小及 MD5／SHA1／SHA256／SHA512。当前使用 HTTPS 和索引校验，不配置 GPG 签名；包详情使用 HTML Depiction。
+本项目令牌只负责自己的 Release。共享同步使用专用于账号源仓库的 SSH deploy key，私钥保存于项目 Actions Secret `SILEO_SOURCE_DEPLOY_KEY`，不写入代码。账号仓库自己的工作流拥有 Pages 和 OIDC 部署权限，不要求项目令牌跨仓库写入。
 
-## 本地生成
-
-先构建两个完整包，再指定不存在或为空的输出目录：
+后续项目在账号仓库中运行一次连接配置，再在项目 CI 公开 Release 后调用共享工作流：
 
 ```sh
-bash scripts/build.sh
-python3 scripts/build_repository.py \
-  --packages-dir packages --output-dir site \
-  --base-url https://cail-gainey.github.io/BetteriOS --version 1.0.0
+python3 scripts/connect_project.py --project Cail-Gainey/OtherProject
 ```
 
-输入必须为 `packages/rootless/full/` 与 `packages/roothide/full/` 中各一个当前版本的 deb。生成器拒绝缺包、多包、错误架构、版本不符、不安全地址及非空输出目录。生成的 `site/` 不纳入 Git。
+该命令使用已登录的 `gh` 自动注册目标 deploy key 和项目 Secret，无需手工创建 PAT。共享工作流为 `Cail-Gainey/Cail-Gainey.github.io/.github/workflows/sync-project.yml@main`，接收 `project`、`tag`、`version` 和 `source_deploy_key`。完整接入及本地生成命令见账号仓库 README。
 
-## 权限与配置
+## 相关实现
 
-发布 job 使用 GitHub 提供的临时 `GITHUB_TOKEN`，需要 `contents: write`、`pages: write`、`id-token: write`，不需要手工硬编码令牌。普通构建只具有内容读取权限。
+- `.github/workflows/build.yml`：版本 tag、生产构建、Release 与共享源同步。
+- `scripts/check_release.py`：项目版本与 tag 一致性。
+- `scripts/check_publication.py`：正式资产保护和最新 Release 标记。
+- 账号仓库：包元数据校验、不可变包池、完整源生成、并发重试及公开验收。
 
-Pages 需设为 GitHub Actions 发布源；`github-pages` environment 必须允许 tag 部署。当前仓库已配置 tag `*` 策略。更换仓库时，应同步启用 Pages、检查环境部署策略，并使用 `configure-pages` 输出的实际地址生成索引。
-
-配置位于 `.github/workflows/build.yml`，版本与发布策略分别由 `scripts/check_release.py`、`scripts/check_publication.py` 校验。CI 不依赖未纳入仓库的本地测试目录。
+Release 和账号源是两个独立服务；仅 Git 推送或部署 job 成功不能代替包内容验收。CI 不依赖未纳入仓库的本地测试目录。
