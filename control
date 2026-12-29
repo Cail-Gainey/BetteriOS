@@ -1,0 +1,10 @@
+Package: com.gainey.betterios
+Name: BetteriOS
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Modular clipboard and cross-app jump interception for jailbroken iOS 15-16.
+Maintainer: Gainey
+Author: Gainey
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
+Conflicts: com.gainey.fuckios, com.gainey.fuckclip

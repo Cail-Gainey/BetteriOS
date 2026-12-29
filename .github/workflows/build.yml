@@ -1,0 +1,180 @@
+name: Build and publish BetteriOS
+on:
+  push:
+    branches: ['**']
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate project and release version
+        id: release
+        env:
+          BI_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 scripts/check_release.py --tag "$BI_RELEASE_TAG"
+  build:
+    needs: prepare
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [rootless, roothide]
+    env:
+      THEOS: /Users/runner/.cache/betterios-toolchain/theos
+      BETTERIOS_TOOLCHAIN_DIR: /Users/runner/.cache/betterios-toolchain
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Select fixed Xcode
+        run: |
+          test -d /Applications/Xcode_16.4.app/Contents/Developer
+          echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /Users/runner/.cache/betterios-toolchain
+          key: betterios-theos-1d4b7190-sdk16.5-5e0fd3f0-${{ runner.arch }}
+      - name: Install packaging tools
+        run: |
+          brew install dpkg
+          dpkg-deb --version
+          case "$(uname -m)" in
+            arm64)
+              BI_LDID_ASSET=ldid_macosx_arm64
+              BI_LDID_SHA=99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df
+              ;;
+            x86_64)
+              BI_LDID_ASSET=ldid_macosx_x86_64
+              BI_LDID_SHA=d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6
+              ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/betterios-bin"
+          curl --fail --location --retry 2 --output "$RUNNER_TEMP/$BI_LDID_ASSET" \
+            "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/$BI_LDID_ASSET"
+          printf '%s  %s\n' "$BI_LDID_SHA" "$RUNNER_TEMP/$BI_LDID_ASSET" | shasum -a 256 -c -
+          install -m 0755 "$RUNNER_TEMP/$BI_LDID_ASSET" "$RUNNER_TEMP/betterios-bin/ldid"
+          echo "$RUNNER_TEMP/betterios-bin" >> "$GITHUB_PATH"
+      - name: Validate project
+        run: python3 scripts/check_project.py
+      - name: Build and verify full package
+        run: bash scripts/build.sh '${{ matrix.scheme }}'
+      - name: Analyze production code
+        run: bash scripts/analyze.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: BetteriOS-full-${{ matrix.scheme }}
+          path: packages/${{ matrix.scheme }}/full/*.deb
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency:
+      group: betterios-release-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BI_RELEASE_TAG: ${{ github.ref_name }}
+      BI_RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Protect published releases and repository version
+        id: policy
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, (.draft | tostring), (.prerelease | tostring)] | @tsv' \
+            > "$RUNNER_TEMP/betterios-releases.tsv"
+          python3 scripts/check_publication.py --tag "$BI_RELEASE_TAG" --version "$BI_RELEASE_VERSION" \
+            --releases-file "$RUNNER_TEMP/betterios-releases.tsv"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.policy.outputs.publish_release == 'true'
+        with:
+          name: BetteriOS-full-rootless
+          path: packages/rootless/full
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.policy.outputs.publish_release == 'true'
+        with:
+          name: BetteriOS-full-roothide
+          path: packages/roothide/full
+      - name: Configure GitHub Pages
+        if: steps.policy.outputs.publish_release == 'true'
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Generate and verify Sileo repository
+        if: steps.policy.outputs.publish_release == 'true'
+        env:
+          BI_REPOSITORY_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          python3 scripts/build_repository.py --packages-dir packages --output-dir site \
+            --base-url "$BI_REPOSITORY_URL" --version "$BI_RELEASE_VERSION"
+          (
+            cd packages/rootless/full
+            sha256sum -- *.deb
+          ) > SHA256SUMS
+          (
+            cd packages/roothide/full
+            sha256sum -- *.deb
+          ) >> SHA256SUMS
+      - name: Upload Pages artifact
+        if: steps.policy.outputs.deploy_source == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: site
+      - name: Prepare Release and upload full packages
+        if: steps.policy.outputs.publish_release == 'true'
+        env:
+          BI_REPOSITORY_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          base = os.environ["BI_REPOSITORY_URL"].rstrip("/")
+          version = os.environ["BI_RELEASE_VERSION"]
+          notes = (f"BetteriOS {version}：剪贴板与应用跳转拦截的完整安装包。\n\n"
+                   f"Sileo rootless 源：{base}/rootless/\n"
+                   f"Sileo RootHide 源：{base}/roothide/\n\n"
+                   "请选择对应越狱环境的 deb，安装后注销。许可证：MITNC-1.1。\n")
+          Path(os.environ["RUNNER_TEMP"], "betterios-release.md").write_text(notes)
+          PY
+          BI_ASSETS=(packages/rootless/full/*.deb packages/roothide/full/*.deb SHA256SUMS)
+          if gh release view "$BI_RELEASE_TAG" --json isDraft --jq .isDraft --repo "$GITHUB_REPOSITORY" \
+            > "$RUNNER_TEMP/betterios-release-state"; then
+            if [[ "$(cat "$RUNNER_TEMP/betterios-release-state")" != true ]]; then
+              echo 'Release 已公开，拒绝覆盖其安装包。' >&2
+              exit 1
+            fi
+            gh release upload "$BI_RELEASE_TAG" "${BI_ASSETS[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$BI_RELEASE_TAG" "${BI_ASSETS[@]}" --verify-tag --draft \
+              --title "BetteriOS $BI_RELEASE_VERSION" --notes-file "$RUNNER_TEMP/betterios-release.md" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+      - name: Deploy Sileo repository
+        if: steps.policy.outputs.deploy_source == 'true'
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Publish Release
+        if: steps.policy.outputs.publish_release == 'true'
+        env:
+          BI_MAKE_LATEST: ${{ steps.policy.outputs.make_latest }}
+        run: gh release edit "$BI_RELEASE_TAG" --draft=false --latest="$BI_MAKE_LATEST" --repo "$GITHUB_REPOSITORY"

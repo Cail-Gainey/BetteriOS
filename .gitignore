@@ -1,0 +1,10 @@
+.DS_Store
+.omx/
+.theos/
+packages/
+/site/
+__pycache__/
+*.pyc
+.stamp
+# 本地回归代码、替身与脚本不纳入版本控制。
+**/Tests/
