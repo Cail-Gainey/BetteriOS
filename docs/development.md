@@ -74,7 +74,7 @@ bash scripts/analyze.sh
 
 本地保有完整的 `Tests/` 和模块测试目录时，另外执行 `bash Tests/run.sh`。该回归覆盖安装脚本、规则、请求合并与并发、IPC、文本预览及真实匿名 XPC、Hook 签名门控、模块组合、设置开关与注销服务。宿主机使用隔离替身替代设备专用操作，不会执行真实注销；匿名 XPC 回归不能代替 iPhone 的系统提供者验证。
 
-CI 定义在 `.github/workflows/build.yml`，在 push、PR 和手动触发时运行。它使用 macOS 15、Xcode 16.4，分别构建两种方案的 full 包并上传 artifact。推送与项目版本匹配的 tag 时，同一次运行还会发布 Release，并调用账号仓库共享工作流同步 Sileo 源，详见[自动发布说明](releasing.md)。工作流配置存在不代表远端执行已通过。
+CI 定义在 `.github/workflows/build.yml`，在 push、PR 和手动触发时运行。它使用 macOS 15 Intel、Xcode 16.4，分别构建两种方案的 full 包并上传 artifact。推送与项目版本匹配的 tag 时，同一次运行还会发布 Release，并调用账号仓库共享工作流同步 Sileo 源。手动填写 `release_tag` 可以重验已公开的版本，详见[自动发布说明](releasing.md)。工作流配置存在不代表远端执行已通过。
 
 ## 开发约定
 

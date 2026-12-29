@@ -4,7 +4,7 @@ BetteriOS 在版本 tag 推送后构建 full 包并发布 GitHub Release，随�
 
 ## 触发与版本
 
-普通分支 push、PR 和手动触发执行版本检查、生产结构检查、双方案 full 构建和静态分析。只有 push tag 会对外发布。tag 必须等于 `control` 的版本或加上 `v` 前缀，设置 bundle 的短版本也必须一致；当前允许 `1.0.0` 或 `v1.0.0`。
+普通分支 push、PR 和手动触发执行版本检查、生产结构检查、双方案 full 构建和静态分析。push tag 会对外发布。tag 必须等于 `control` 的版本或加上 `v` 前缀，设置 bundle 的短版本也必须一致；当前允许 `1.0.0` 或 `v1.0.0`。构建使用官方 `macos-15-intel` 镜像和预装的 Xcode 16.4。
 
 确认发布提交已推送后，再基于该提交创建 tag。重跑旧 tag 仍使用旧提交中的工作流，不会自动使用最新配置。
 
@@ -12,6 +12,14 @@ BetteriOS 在版本 tag 推送后构建 full 包并发布 GitHub Release，随�
 git tag 1.0.0
 git push origin 1.0.0
 ```
+
+已公开版本可以从最新工作流手动重验，无需修改已发布 tag 或资产：
+
+```sh
+gh workflow run build.yml --ref main -f release_tag=1.0.0
+```
+
+填写 `release_tag` 后，工作流检出该 tag 的原始源码并验证其 Release 已公开，再构建、静态分析和同步源。正式资产继续受到保护，不会被重验构建覆盖；未填写该参数时仅构建当前分支。
 
 ## 发布流程
 
