@@ -26,16 +26,16 @@ bash scripts/bootstrap_theos.sh
 bash scripts/build.sh
 ```
 
-默认构建 rootless 和 roothide 的 full deb，包含 Clipboard 与 AppJump。脚本依次清理、编译、链接、签名、打包和校验，再将通过校验的文件放入对应目录。
+默认构建 rootless 和 roothide 的 full deb，包含 Clipboard、AppJump 与 Reachability。脚本依次清理、编译、链接、签名、打包和校验，再将通过校验的文件放入对应目录。
 
 脚本参数形式为 `bash scripts/build.sh [方案] [包类型]`：
 
 | 参数 | 可选值 | 默认 |
 | --- | --- | --- |
 | 方案 | `both`、`rootless`、`roothide` | `both` |
-| 包类型 | `full`、`clipboard`、`appjump`、`empty`、`all` | `full` |
+| 包类型 | `full`、`clipboard`、`appjump`、`reachability`、`empty`、`all` | `full` |
 
-`all` 用于验证四种模块组合，不是日常默认产物。包位于 `packages/<方案>/<包类型>/`；被新版本替换的旧版本文件移入 `packages/archive/`。同版本重建使用相同文件名。
+`all` 验证空包、三个独立模块和完整包这五种组合，不是日常默认产物。禁用下拉半屏独立包可用 `bash scripts/build.sh both reachability` 构建。包位于 `packages/<方案>/<包类型>/`；被新版本替换的旧版本文件移入 `packages/archive/`。同版本重建使用相同文件名。
 
 最终文件名保留包标识、版本和架构，并追加环境后缀，例如 `com.gainey.betterios_1.0.0_iphoneos-arm64_rootless.deb` 和 `com.gainey.betterios_1.0.0_iphoneos-arm64e_roothide.deb`。原始 Theos 包通过校验后才改名。
 
@@ -43,7 +43,7 @@ bash scripts/build.sh
 
 许可证为根目录的 [LICENSE](../LICENSE)，采用 MITNC-1.1。打包时复制到安装前缀下的 `usr/share/doc/com.gainey.betterios/copyright`，产物检查核对其与源文件完全一致。
 
-根 Makefile 的 `FI_MODULES` 控制模块选择，直接 Theos 打包同样默认包含两个模块。优先使用构建脚本，以确保执行完整的产物检查。
+根 Makefile 的 `FI_MODULES` 控制模块选择，直接 Theos 打包同样默认包含三个模块。优先使用构建脚本，以确保执行完整的产物检查。
 
 ## 更新图标
 
@@ -78,7 +78,7 @@ CI 定义在 `.github/workflows/build.yml`，在 push、PR 和手动触发时运
 
 ## 开发约定
 
-- 遵守 [架构说明](architecture.md) 的依赖方向，保持两个模块可单独构建。
+- 遵守 [架构说明](architecture.md) 的依赖方向，保持各模块可单独构建。
 - 先复用现有配置、日志、异常和系统调用封装；新增公共方法使用中文注释。
 - 保持业务流程连贯，不为一次性小逻辑建立额外接口或层次；不引入空实现和未完成标记。
 - 配置与外部凭据通过适当的运行环境提供，禁止硬编码密钥。
@@ -95,5 +95,6 @@ Git 提交格式为 `<类型>(作用域): 中文描述`，类型包括 `feat`、
 3. 同 App 连续请求只询问一次，允许和拦截均能跟随首次决定；超过临时窗口后重新按规则处理。
 4. 四种跳转类型、不同目标、配对规则优先级及系统进程过滤符合设置。
 5. 锁屏、询问超时、日志清理、设置页注销及模块启停均能正常完成。
+6. 系统「便捷访问」已开启时，模块开启后在主屏幕与 App 内下拉均不进入半屏；关闭模块后恢复下拉半屏，再次开启立即禁用。系统「便捷访问」原本关闭时，切换模块不会将其开启；通知中心和控制中心下拉正常。
 
 记录设备型号、iOS 版本、越狱方案、包架构和复现步骤。本机测试通过与设备验收结果分别记录。

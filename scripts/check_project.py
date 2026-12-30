@@ -73,7 +73,8 @@ for directory in ("Prefs", "Modules"):
 for path in list((root / "scripts").glob("*.sh")) + list((root / "Tests").glob("*.sh")) + list((root / "Modules").rglob("run.sh")):
     subprocess.run(["bash", "-n", str(path)], check=True)
 subprocess.run(["sh", "-n", str(root / "layout/DEBIAN/postinst")], check=True)
-for module, binary in (("Clipboard", "BetteriOSClipboardUI"), ("AppJump", "BetteriOSAppJump")):
+for module, binary in (("Clipboard", "BetteriOSClipboardUI"), ("AppJump", "BetteriOSAppJump"),
+                       ("Reachability", "BetteriOSReachability")):
     path = root / f"Modules/{module}/Entry/SpringBoard/{binary}.plist"
     parsed = subprocess.check_output(["plutil", "-convert", "xml1", "-o", "-", str(path)])
     assert plistlib.loads(parsed)["Filter"] == {"Bundles": ["com.apple.springboard"]}

@@ -10,7 +10,8 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument("scheme", choices=["rootless", "roothide"])
 parser.add_argument("--empty", action="store_true")
-parser.add_argument("--modules", nargs="*", choices=["Clipboard", "AppJump"], default=["Clipboard", "AppJump"])
+parser.add_argument("--modules", nargs="*", choices=["Clipboard", "AppJump", "Reachability"],
+                    default=["Clipboard", "AppJump", "Reachability"])
 args = parser.parse_args()
 modules = [] if args.empty else args.modules
 expected_arch = "iphoneos-arm64" if args.scheme == "rootless" else "iphoneos-arm64e"
@@ -45,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix="betterios-package-") as temporary:
     binaries = [bundles[0] / "BetteriOSPrefs"]
     tweaks = list(library.glob("MobileSubstrate/DynamicLibraries/*.dylib"))
     module_binaries = {"Clipboard": ["BetteriOSClipboardDaemon.dylib", "BetteriOSClipboardUI.dylib"],
-                       "AppJump": ["BetteriOSAppJump.dylib"]}
+                       "AppJump": ["BetteriOSAppJump.dylib"], "Reachability": ["BetteriOSReachability.dylib"]}
     expected = {name for module in modules for name in module_binaries[module]}
     assert {p.name for p in tweaks} == expected, f"Unexpected tweaks: {[p.name for p in tweaks]}"
     for binary in tweaks:

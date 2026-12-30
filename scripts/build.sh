@@ -7,12 +7,12 @@ BI_VARIANT="${2:-full}"
 case "$BI_SCHEME" in
     both) BI_SCHEMES=(rootless roothide) ;;
     rootless|roothide) BI_SCHEMES=("$BI_SCHEME") ;;
-    *) echo '用法：bash scripts/build.sh [both|rootless|roothide] [full|all|clipboard|appjump|empty]' >&2; exit 2 ;;
+    *) echo '用法：bash scripts/build.sh [both|rootless|roothide] [full|all|clipboard|appjump|reachability|empty]' >&2; exit 2 ;;
 esac
 case "$BI_VARIANT" in
-    full|clipboard|appjump|empty) BI_VARIANTS=("$BI_VARIANT") ;;
-    all) BI_VARIANTS=(empty clipboard appjump full) ;;
-    *) echo '包类型必须为 full、all、clipboard、appjump 或 empty。' >&2; exit 2 ;;
+    full|clipboard|appjump|reachability|empty) BI_VARIANTS=("$BI_VARIANT") ;;
+    all) BI_VARIANTS=(empty clipboard appjump reachability full) ;;
+    *) echo '包类型必须为 full、all、clipboard、appjump、reachability 或 empty。' >&2; exit 2 ;;
 esac
 [[ $# -le 2 ]] || { echo '最多接受打包方案与包类型两个参数。' >&2; exit 2; }
 export THEOS="${THEOS:-${BETTERIOS_TOOLCHAIN_DIR:-$HOME/.cache/betterios-toolchain}/theos}"
@@ -29,7 +29,8 @@ for scheme in "${BI_SCHEMES[@]}"; do
             empty) modules='' ;;
             clipboard) modules='Clipboard' ;;
             appjump) modules='AppJump' ;;
-            full) modules='Clipboard AppJump' ;;
+            reachability) modules='Reachability' ;;
+            full) modules='Clipboard AppJump Reachability' ;;
         esac
         make clean "FI_MODULES=$modules" "THEOS_PACKAGE_SCHEME=$scheme"
         make package FINALPACKAGE=1 "FI_MODULES=$modules" "THEOS_PACKAGE_SCHEME=$scheme"

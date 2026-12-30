@@ -70,7 +70,8 @@
             [toggle setProperty:feature forKey:@"feature"];
             [toggle setProperty:@([self.featureState isAvailable:feature majorVersion:[self operatingSystemMajorVersion]]) forKey:@"enabled"];
             [items addObject:toggle];
-            Class controller = NSClassFromString(feature[@"controller"]);
+            NSString *controllerName = feature[@"controller"];
+            Class controller = controllerName.length > 0 ? NSClassFromString(controllerName) : Nil;
             if (controller) {
                 PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:@"规则与记录" target:self set:NULL get:NULL
                     detail:controller cell:PSLinkCell edit:Nil];

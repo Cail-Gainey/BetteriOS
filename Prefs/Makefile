@@ -8,7 +8,7 @@ endif
 ifeq ($(FI_HAS_APPJUMP),1)
 BetteriOSPrefs_FILES += $(wildcard ../Modules/AppJump/Entry/Settings/*.m) $(wildcard ../Modules/AppJump/Infrastructure/Settings/*.m) ../Modules/AppJump/Infrastructure/AJConfigStore.m ../Modules/AppJump/Shared/AJModels.m
 endif
-BetteriOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP)
+BetteriOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP) -DFI_HAS_REACHABILITY=$(FI_HAS_REACHABILITY)
 BetteriOSPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore
 BetteriOSPrefs_PRIVATE_FRAMEWORKS = Preferences SpringBoardServices FrontBoardServices
 BetteriOSPrefs_INSTALL_PATH = /Library/PreferenceBundles

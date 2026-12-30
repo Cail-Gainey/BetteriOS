@@ -2,7 +2,7 @@ Package: com.gainey.betterios
 Name: BetteriOS
 Version: 1.0.0
 Architecture: iphoneos-arm
-Description: Modular clipboard and cross-app jump interception for jailbroken iOS 15-16.
+Description: Modular clipboard, cross-app jump interception and Reachability disabling for jailbroken iOS 15-16.
 Maintainer: Gainey
 Author: Gainey
 Section: Tweaks
